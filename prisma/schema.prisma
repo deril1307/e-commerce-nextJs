@@ -1,0 +1,144 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Pengguna {
+  id            Int         @id @default(autoincrement())
+  nama_pengguna String      @unique
+  kata_sandi    String
+  nama_lengkap  String
+  no_whatsapp   String
+  
+  daftar_alamat Alamat[]
+  daftar_produk Produk[]
+  pertanyaan    Pertanyaan[]
+  jawaban         Jawaban[]
+  keranjang       Keranjang?
+  pesan_terkirim  Pesan[] @relation("PesanTerkirim")
+  pesan_diterima  Pesan[] @relation("PesanDiterima")
+  like_pertanyaan LikePertanyaan[]
+  notifikasi      Notifikasi[]
+  
+  dibuat_pada   DateTime    @default(now())
+}
+
+model Alamat {
+  id             Int      @id @default(autoincrement())
+  pengguna_id    Int
+  pengguna       Pengguna @relation(fields: [pengguna_id], references: [id], onDelete: Cascade)
+  provinsi       String
+  kota_kabupaten String
+  kecamatan      String
+  kode_pos       String
+  alamat_lengkap String
+  detail_lainnya String?
+  alamat_utama   Boolean  @default(false)
+
+  dibuat_pada    DateTime @default(now())
+}
+
+model Produk {
+  id             Int      @id @default(autoincrement())
+  pengguna_id    Int
+  pengguna       Pengguna @relation(fields: [pengguna_id], references: [id], onDelete: Cascade)
+  
+  kategori       String
+  nama_barang    String
+  kondisi        String
+  harga          Decimal  @db.Decimal(15, 2)
+  berat          Float
+  panjang        Float
+  lebar          Float
+  tinggi         Float
+  
+  no_whatsapp    String
+  
+  url_gambar     String?  @db.LongText
+  
+  provinsi       String
+  kota_kabupaten String
+  kecamatan      String
+  kode_pos       String
+  alamat_lengkap String
+  
+  item_keranjang ItemKeranjang[]
+
+  dibuat_pada    DateTime @default(now())
+  diperbarui_pada DateTime @updatedAt
+}
+
+model Pertanyaan {
+  id             Int       @id @default(autoincrement())
+  pengguna_id    Int
+  pengguna       Pengguna  @relation(fields: [pengguna_id], references: [id], onDelete: Cascade)
+  isi_pertanyaan String           @db.Text
+  jawaban        Jawaban[]
+  likes          LikePertanyaan[]
+  dibuat_pada    DateTime         @default(now())
+}
+
+model Jawaban {
+  id             Int        @id @default(autoincrement())
+  pengguna_id    Int
+  pengguna       Pengguna   @relation(fields: [pengguna_id], references: [id], onDelete: Cascade)
+  pertanyaan_id  Int
+  pertanyaan     Pertanyaan @relation(fields: [pertanyaan_id], references: [id], onDelete: Cascade)
+  isi_jawaban    String     @db.Text
+  dibuat_pada    DateTime   @default(now())
+}
+
+model Keranjang {
+  id             Int             @id @default(autoincrement())
+  pengguna_id    Int             @unique
+  pengguna       Pengguna        @relation(fields: [pengguna_id], references: [id], onDelete: Cascade)
+  item_keranjang ItemKeranjang[]
+  dibuat_pada    DateTime        @default(now())
+  diperbarui_pada DateTime       @updatedAt
+}
+
+model ItemKeranjang {
+  id             Int       @id @default(autoincrement())
+  keranjang_id   Int
+  keranjang      Keranjang @relation(fields: [keranjang_id], references: [id], onDelete: Cascade)
+  produk_id      Int
+  produk         Produk    @relation(fields: [produk_id], references: [id], onDelete: Cascade)
+  jumlah         Int       @default(1)
+  ditambahkan_pada DateTime @default(now())
+}
+
+model Pesan {
+  id          Int      @id @default(autoincrement())
+  pengirim_id Int
+  penerima_id Int
+  isi_pesan   String   @db.Text
+  sudah_dibaca Boolean @default(false)
+  dibuat_pada DateTime @default(now())
+  
+  pengirim    Pengguna @relation("PesanTerkirim", fields: [pengirim_id], references: [id], onDelete: Cascade)
+  penerima    Pengguna @relation("PesanDiterima", fields: [penerima_id], references: [id], onDelete: Cascade)
+}
+
+model LikePertanyaan {
+  id            Int        @id @default(autoincrement())
+  pengguna_id   Int
+  pertanyaan_id Int
+  pengguna      Pengguna   @relation(fields: [pengguna_id], references: [id], onDelete: Cascade)
+  pertanyaan    Pertanyaan @relation(fields: [pertanyaan_id], references: [id], onDelete: Cascade)
+
+  @@unique([pengguna_id, pertanyaan_id])
+}
+
+model Notifikasi {
+  id           Int      @id @default(autoincrement())
+  pengguna_id  Int
+  pengguna     Pengguna @relation(fields: [pengguna_id], references: [id], onDelete: Cascade)
+  isi          String   @db.Text
+  tautan       String?
+  sudah_dibaca Boolean  @default(false)
+  dibuat_pada  DateTime @default(now())
+}
